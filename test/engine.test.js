@@ -89,8 +89,9 @@ test('every product listed in a dropdown resolves for at least one age', functio
   // it is checked separately below.
   engine.getCarriers().filter(function (c) { return !engine.isMapd(c); }).forEach(function (carrier) {
     engine.getStates(carrier).forEach(function (state) {
-      var areas = engine.needsZip(carrier, state.code)
-        ? Object.keys(DATA.zipAreas.zipAreas[state.code]).map(Number)
+      var chart = DATA.zipAreas.zipAreas[carrier];
+      var areas = (engine.needsZip(carrier, state.code) && chart && chart.states[state.code])
+        ? Object.keys(chart.states[state.code]).map(Number)
         : [null];
       engine.getProducts(carrier, state.code).forEach(function (product) {
         areas.forEach(function (area) {
@@ -426,9 +427,12 @@ test('Mutual of Omaha Long Term Care age bands, CA and VA', function () {
 test('Pennsylvania Long Term Care uses the no-downline scale', function () {
   var p = 'Long Term Care - Individual (new business)';
   var g = 'Long Term Care - Association / Sponsored Group / Common Employer (new business)';
-  var products = engine.getProducts('Mutual of Omaha', 'PA');
-  // Pennsylvania now offers the same two products as CA and VA, at its own rates.
-  assert.deepStrictEqual(products.sort(), [g, p].sort());
+  var ltc = engine.getProducts('Mutual of Omaha', 'PA').filter(function (x) {
+    return x.indexOf('Long Term Care') === 0;
+  });
+  // Pennsylvania offers the same two LTC products as CA and VA, at its own
+  // rates, alongside the Medicare Supplement and Hospital Indemnity schedules.
+  assert.deepStrictEqual(ltc.sort(), [g, p].sort());
   close(engine.findRule('Mutual of Omaha', 'PA', p, 65).rate, 0.50, 'PA individual under 70');
   close(engine.findRule('Mutual of Omaha', 'PA', p, 72).rate, 0.30, 'PA individual 70-74');
   close(engine.findRule('Mutual of Omaha', 'PA', p, 77).rate, 0.25, 'PA individual 75-79');
@@ -438,9 +442,16 @@ test('Pennsylvania Long Term Care uses the no-downline scale', function () {
   close(engine.findRule('Mutual of Omaha', 'VA', p, 65).rate, 0.60, 'VA is unchanged');
 });
 
-test('Mutual of Omaha is only offered where we hold an appointment', function () {
-  var states = engine.getStates('Mutual of Omaha').map(function (s) { return s.code; }).sort();
-  assert.deepStrictEqual(states, ['CA', 'PA', 'VA']);
+test('Long Term Care is still California, Pennsylvania and Virginia only', function () {
+  var ltcStates = {};
+  DATA.rules.filter(function (r) {
+    return r.carrier === 'Mutual of Omaha' && r.product.indexOf('Long Term Care') === 0;
+  }).forEach(function (r) {
+    r.states.forEach(function (st) { ltcStates[st] = true; });
+  });
+  assert.deepStrictEqual(Object.keys(ltcStates).sort(), ['CA', 'PA', 'VA']);
+  // The Hospital Indemnity Plan, added later, is national.
+  assert.strictEqual(engine.getStates('Mutual of Omaha').length, 13);
 });
 
 test('Healthspring Dental Vision Hearing has both Heaped and Level variants', function () {
@@ -1217,6 +1228,139 @@ test('existing percentage-of-premium carriers are untouched by MAPD', function (
   assert.strictEqual(r.advanceMonths, 12);
 });
 
+console.log('\nMutual of Omaha - the three new schedules');
+
+var AM2 = 'Medicare Supplement United of Omaha AM2 - ';
+var R62 = 'Medicare Supplement United World R62 - ';
+var STD = 'Plans other than HDF, HDG & N';
+var HIGH = 'Plans HDF, HDG & N';
+var NEWB = ' - New Business or Internal/External Replacement';
+var AFFR = ' - Affiliate Company Replacement';
+var GIR = ' - Guaranteed Issue';
+
+function moo(product, state, age, zip) {
+  return engine.calculate({
+    carrier: 'Mutual of Omaha', state: state, product: product,
+    age: age, zip: zip, monthlyPremium: 100
+  });
+}
+
+test('United of Omaha AM2 is written in Pennsylvania and nowhere else we sell', function () {
+  close(moo(AM2 + STD + NEWB, 'PA', 70).rate, 0.215, 'PA standard plans 65+');
+  close(moo(AM2 + HIGH + NEWB, 'PA', 70).rate, 0.255, 'PA high-deductible plans pay more');
+  close(moo(AM2 + STD + NEWB, 'PA', 60).rate, 0.025, 'PA under 65');
+  ['AZ', 'CA', 'FL', 'TX'].forEach(function (st) {
+    assert.ok(engine.getProducts('Mutual of Omaha', st).every(function (p) {
+      return p.indexOf('United of Omaha AM2') === -1;
+    }), st + ' should offer no AM2 product');
+  });
+});
+
+test('United World R62 reaches California, Florida and New Jersey only', function () {
+  ['CA', 'FL', 'NJ'].forEach(function (st) {
+    assert.ok(engine.getProducts('Mutual of Omaha', st).some(function (p) {
+      return p.indexOf('United World R62') !== -1;
+    }), st + ' should offer R62');
+  });
+  ['AZ', 'ID', 'IL', 'LA', 'NC', 'NV', 'OH', 'PA', 'TX', 'VA'].forEach(function (st) {
+    assert.ok(engine.getProducts('Mutual of Omaha', st).every(function (p) {
+      return p.indexOf('United World R62') === -1;
+    }), st + ' should offer no R62 product');
+  });
+});
+
+test('replacement type is a product because the three pay very differently', function () {
+  // California, ages 65-80, standard plans.
+  close(moo(R62 + STD + NEWB, 'CA', 70).rate, 0.195, 'new business');
+  close(moo(R62 + STD + AFFR, 'CA', 70).rate, 0.14625, 'affiliate is 75% of that');
+  close(moo(R62 + STD + GIR, 'CA', 70).rate, 0.025, 'guaranteed issue collapses to 2.5%');
+});
+
+test('United World age bands step down past 80', function () {
+  close(moo(R62 + STD + NEWB, 'CA', 80).rate, 0.195, 'CA at 80');
+  close(moo(R62 + STD + NEWB, 'CA', 81).rate, 0.0975, 'CA at 81 is half');
+  close(moo(R62 + HIGH + NEWB, 'NJ', 70).rate, 0.27, 'NJ high-deductible 65-80');
+  close(moo(R62 + HIGH + NEWB, 'NJ', 85).rate, 0.135, 'NJ high-deductible 81+');
+});
+
+test('New Jersey pays nothing under 65 on the high-deductible plans', function () {
+  close(moo(R62 + STD + NEWB, 'NJ', 60).rate, 0.025, 'standard plans do pay');
+  close(moo(R62 + HIGH + NEWB, 'NJ', 60).rate, 0, 'high-deductible plans do not');
+  assert.ok(/Plans C and D only/.test(moo(R62 + STD + NEWB, 'NJ', 60).note),
+    'the under-65 note should name the Plans C and D restriction');
+});
+
+test('California under 65 pays nothing on United World', function () {
+  [STD, HIGH].forEach(function (plans) {
+    [NEWB, AFFR, GIR].forEach(function (kind) {
+      var r = moo(R62 + plans + kind, 'CA', 60);
+      assert.ok(r.found, 'CA under 65 should resolve: ' + plans + kind);
+      close(r.rate, 0, 'CA under 65 ' + plans + kind);
+    });
+  });
+});
+
+test('Florida United World needs a ZIP and has four age bands', function () {
+  assert.strictEqual(engine.needsZip('Mutual of Omaha', 'FL'), true);
+  assert.strictEqual(engine.needsZip('Mutual of Omaha', 'CA'), false);
+  var noZip = moo(R62 + STD + NEWB, 'FL', 70);
+  assert.strictEqual(noZip.found, false);
+  assert.ok(/ZIP code/.test(noZip.message), noZip.message);
+
+  // 320xx is Area 1, 334xx Area 2, 331xx Area 3.
+  close(moo(R62 + STD + NEWB, 'FL', 70, '32003').rate, 0.19, 'Area 1, 65-74');
+  close(moo(R62 + STD + NEWB, 'FL', 70, '33401').rate, 0.1615, 'Area 2, 65-74');
+  close(moo(R62 + STD + NEWB, 'FL', 70, '33101').rate, 0.1425, 'Area 3, 65-74');
+
+  // Four bands, not three: 65-74 and 75-80 differ.
+  close(moo(R62 + STD + NEWB, 'FL', 74, '32003').rate, 0.19, 'Area 1 at 74');
+  close(moo(R62 + STD + NEWB, 'FL', 75, '32003').rate, 0.1425, 'Area 1 at 75');
+  close(moo(R62 + STD + NEWB, 'FL', 81, '32003').rate, 0.1235, 'Area 1 at 81');
+  close(moo(R62 + STD + NEWB, 'FL', 60, '32003').rate, 0.038, 'Area 1 under 65');
+});
+
+test('Florida folds guaranteed issue into the new-business row', function () {
+  close(moo(R62 + STD + GIR, 'FL', 70, '32003').rate, 0.19, 'FL GI matches new business');
+  close(moo(R62 + STD + AFFR, 'FL', 70, '32003').rate, 0.1425, 'affiliate still differs');
+  // Everywhere else guaranteed issue collapses to 2.5%.
+  close(moo(R62 + STD + GIR, 'CA', 70).rate, 0.025, 'CA GI');
+  close(moo(R62 + STD + GIR, 'NJ', 70).rate, 0.025, 'NJ GI');
+});
+
+test('only UnitedHealthcare and Mutual of Omaha area-rate anything', function () {
+  var carriers = {};
+  DATA.rules.forEach(function (r) { if (r.area != null) { carriers[r.carrier] = true; } });
+  assert.deepStrictEqual(Object.keys(carriers).sort(), ['Mutual of Omaha', 'UnitedHealthcare']);
+});
+
+test('Hospital Indemnity reaches all 13 states at four different rates', function () {
+  ['AZ', 'ID', 'IL', 'LA', 'NC', 'NV', 'PA', 'TX'].forEach(function (st) {
+    close(moo('Hospital Indemnity Plan', st, 60).rate, 0.70, st + ' national rate');
+  });
+  close(moo('Hospital Indemnity Plan', 'CA', 60).rate, 0.06, 'California');
+  ['FL', 'OH', 'VA'].forEach(function (st) {
+    close(moo('Hospital Indemnity Plan', st, 60).rate, 0.65, st);
+  });
+  close(moo('Hospital Indemnity Plan', 'NJ', 60).rate, 0.30, 'New Jersey');
+});
+
+test('Hospital Indemnity has no age bands and takes the 12 month advance', function () {
+  [0, 40, 95].forEach(function (age) {
+    assert.ok(moo('Hospital Indemnity Plan', 'TX', age).found, 'age ' + age);
+  });
+  var r = moo('Hospital Indemnity Plan', 'TX', 60);
+  assert.strictEqual(r.advanceMonths, 12);
+  close(r.totalFirstYearCommission, 840, 'first year on $100 a month at 70%');
+  close(r.upfrontCommission, 840, '12 months advanced is the whole first year');
+});
+
+test('Long Term Care is untouched by the new schedules', function () {
+  close(engine.findRule('Mutual of Omaha', 'CA', 'Long Term Care - Individual (new business)', 65).rate,
+    0.60, 'CA LTC under 70');
+  close(engine.findRule('Mutual of Omaha', 'PA', 'Long Term Care - Individual (new business)', 65).rate,
+    0.50, 'PA LTC under 70');
+});
+
 console.log('\nHumana');
 
 var SCV = 'Medicare Supplement Standard Core & Value - ';
@@ -1858,20 +2002,41 @@ test('every UnitedHealthcare rule is a flat amount, never a rate', function () {
   });
 });
 
-test('every area-rated rule names an area, and no other carrier does', function () {
+test('every area-rated rule names an area in a state its carrier charts', function () {
+  var CHARTED = {
+    'UnitedHealthcare': ['FL', 'LA', 'NV', 'PA'],
+    'Mutual of Omaha': ['FL']
+  };
   DATA.rules.forEach(function (r) {
     if (r.area == null) { return; }
-    assert.strictEqual(r.carrier, 'UnitedHealthcare', 'only UHC is area-rated');
-    assert.ok(['FL', 'LA', 'NV', 'PA'].indexOf(r.states[0]) !== -1, 'unexpected area state ' + r.states[0]);
+    var states = CHARTED[r.carrier];
+    assert.ok(states, 'unexpected area-rated carrier ' + r.carrier);
+    assert.ok(states.indexOf(r.states[0]) !== -1,
+      r.carrier + ' has no ZIP chart for ' + r.states[0]);
   });
 });
 
-test('the ZIP chart partitions each state - no ZIP lands in two areas', function () {
-  var chart = DATA.zipAreas.zipAreas;
-  Object.keys(chart).forEach(function (state) {
+test('a carrier can area-rate one product in a state and not another', function () {
+  var r62 = 'Medicare Supplement United World R62 - Plans other than HDF, HDG & N - New Business or Internal/External Replacement';
+  assert.strictEqual(engine.needsZip('Mutual of Omaha', 'FL', r62), true);
+  assert.strictEqual(engine.needsZip('Mutual of Omaha', 'FL', 'Hospital Indemnity Plan'), false);
+  // With no product named the form still asks, because something there might.
+  assert.strictEqual(engine.needsZip('Mutual of Omaha', 'FL'), true);
+  // And the Hospital Indemnity lookup answers without a ZIP.
+  var hip = engine.calculate({
+    carrier: 'Mutual of Omaha', state: 'FL',
+    product: 'Hospital Indemnity Plan', age: 60, monthlyPremium: 100
+  });
+  assert.ok(hip.found);
+  close(hip.rate, 0.65, 'FL Hospital Indemnity');
+});
+
+test('the UnitedHealthcare ZIP chart partitions each state', function () {
+  var states = DATA.zipAreas.zipAreas['UnitedHealthcare'].states;
+  Object.keys(states).forEach(function (state) {
     var seen = {};
-    Object.keys(chart[state]).forEach(function (area) {
-      chart[state][area].forEach(function (range) {
+    Object.keys(states[state]).forEach(function (area) {
+      states[state][area].forEach(function (range) {
         var dash = range.indexOf('-');
         var lo = dash === -1 ? Number(range) : Number(range.slice(0, dash));
         var hi = dash === -1 ? lo : Number(range.slice(dash + 1));
@@ -1885,8 +2050,31 @@ test('the ZIP chart partitions each state - no ZIP lands in two areas', function
   });
 });
 
-test('known city ZIPs land in the expected areas', function () {
+test('the Mutual of Omaha Florida chart partitions by 3-digit prefix', function () {
+  var states = DATA.zipAreas.zipAreas['Mutual of Omaha'].states;
+  assert.deepStrictEqual(Object.keys(states), ['FL'], 'Florida is the only one');
+  var seen = {};
+  Object.keys(states.FL).forEach(function (area) {
+    states.FL[area].forEach(function (prefix) {
+      assert.ok(/^[0-9]{3}$/.test(prefix), 'not a 3-digit prefix: ' + prefix);
+      assert.ok(!seen[prefix], 'prefix ' + prefix + ' is in two areas');
+      seen[prefix] = area;
+    });
+  });
+});
+
+test('the two carriers divide Florida differently', function () {
   var a = DATA.zipAreas.areaForZip;
+  // Miami 33101: UnitedHealthcare Area 1, Mutual of Omaha Area 3.
+  assert.strictEqual(a('UnitedHealthcare', 'FL', '33101'), 1);
+  assert.strictEqual(a('Mutual of Omaha', 'FL', '33101'), 3);
+  // A carrier that does not area-rate the state at all.
+  assert.strictEqual(a('Mutual of Omaha', 'PA', '19103'), null);
+  assert.strictEqual(a('Aetna Senior Supplemental', 'FL', '33101'), null);
+});
+
+test('known city ZIPs land in the expected UnitedHealthcare areas', function () {
+  var a = function (st, zip) { return DATA.zipAreas.areaForZip('UnitedHealthcare', st, zip); };
   assert.strictEqual(a('FL', '33101'), 1, 'Miami');
   assert.strictEqual(a('LA', '70112'), 1, 'New Orleans');
   assert.strictEqual(a('NV', '89101'), 1, 'Las Vegas');

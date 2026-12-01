@@ -22,11 +22,11 @@
 (function (root) {
   'use strict';
 
-  // UnitedHealthcare AARP Medicare Supplement is area-rated by ZIP in four of
-  // our states; the chart lives in its own file because of its size.
+  // Two carriers area-rate by the applicant's ZIP; the charts live in their own
+  // file because of their size.
   var ZIP = typeof module !== 'undefined' && module.exports
-    ? require('./uhc-areas.js')
-    : root.UHC_ZIP_AREAS;
+    ? require('./zip-areas.js')
+    : root.ZIP_AREAS;
 
   // ---------------------------------------------------------------------------
   // Appointed states (spreadsheet, column F)
@@ -1862,7 +1862,7 @@
   // Four of our states are AREA-RATED by the applicant's residential ZIP code -
   // Florida (4 areas), Louisiana (2), Nevada (2) and Pennsylvania (3). Those
   // rules carry an `area` number and are matched against the ZIP chart in
-  // data/uhc-areas.js.
+  // data/zip-areas.js.
   //
   // Only policy year 1 is modeled, as everywhere else in this file. Note that
   // Ohio and Texas band their renewal years 2-7 and 8-10 rather than 2-6 and
@@ -2395,6 +2395,163 @@
           });
         });
       });
+    });
+  }());
+
+
+  // ===========================================================================
+  // MUTUAL OF OMAHA - three more schedules from the Contract Summary
+  //
+  // The Contract Summary listed seven schedules beyond Long Term Care. Three of
+  // them are now on file and loaded here:
+  //
+  //   UN0036_0826   United of Omaha Life Insurance Company, Medicare
+  //                 Supplement AM2, eff. 08/28/2026. Written in Delaware, Iowa,
+  //                 Maine, Pennsylvania and Rhode Island only - of ours, just
+  //                 PENNSYLVANIA.
+  //   W24642_0826   United World Medicare Supplement R62, eff. 08/28/2026.
+  //                 Written in CA, FL, KS, KY, MS, MO, NH, NJ, OR, RI and WA -
+  //                 of ours, CALIFORNIA, FLORIDA and NEW JERSEY.
+  //   MT0134_0926   Mutual of Omaha Insurance Company Hospital Indemnity Plan
+  //                 V09, eff. 09/01/2026. National, so all 13 of our states.
+  //
+  // Neither Medicare Supplement schedule carries a general "all other states"
+  // table: each is written state by state, and a state with no table is a state
+  // the product is not sold in.
+  //
+  // Both split by REPLACEMENT TYPE as well as by age, and the three rows pay
+  // very differently - an affiliate-company replacement earns 90% of what new
+  // business earns, and guaranteed issue collapses to 2.5%. Nothing else in the
+  // calculator can tell them apart, so each is its own product.
+  //
+  // Florida on the United World schedule is AREA-RATED BY ZIP, using 3-digit
+  // prefixes rather than full ZIP codes. The chart is in data/zip-areas.js
+  // under this carrier; UnitedHealthcare divides Florida quite differently.
+  //
+  // Only policy year 1 is loaded, as everywhere else in this file.
+  // ===========================================================================
+  (function mutualOfOmahaMore() {
+    var MOO = 'Mutual of Omaha';
+
+    var STD = 'Plans other than HDF, HDG & N';
+    var HIGH = 'Plans HDF, HDG & N';
+    var NEW = 'New Business or Internal/External Replacement';
+    var AFF = 'Affiliate Company Replacement';
+    var GI = 'Guaranteed Issue';
+    var KIND = [NEW, AFF, GI];
+
+    var AM2 = 'Medicare Supplement United of Omaha AM2 - ';
+    var R62 = 'Medicare Supplement United World R62 - ';
+
+    var AM2_NOTE = 'United of Omaha Life Insurance Company, schedule UN0036_0826 effective 08/28/2026. Commission is paid by Mutual of Omaha Insurance Company. This product is written in Delaware, Iowa, Maine, Pennsylvania and Rhode Island only.';
+    var R62_NOTE = 'United World Medicare Supplement, schedule W24642_0826 effective 08/28/2026. This product is written in CA, FL, KS, KY, MS, MO, NH, NJ, OR, RI and WA only.';
+    var FL_NOTE = R62_NOTE + ' Florida is area-rated: the rate depends on the applicant’s ZIP code. Florida merges guaranteed issue into the main row, so it pays the same as new business.';
+    var NJ_U65 = ' New Jersey pays an under-65 commission on Plans C and D only; every other plan pays 0% under 65.';
+
+    // --- Pennsylvania, United of Omaha AM2 ----------------------------------
+    // [under 65, ages 65+] for each of New Business / Affiliate / GI.
+    [
+      [STD,  [[0.025, 0.0225, 0.025], [0.215, 0.1935, 0.025]]],
+      [HIGH, [[0.025, 0.0225, 0.025], [0.255, 0.2295, 0.025]]]
+    ].forEach(function (row) {
+      var plans = row[0];
+      row[1].forEach(function (band, b) {
+        band.forEach(function (rate, k) {
+          var rule = {
+            carrier: MOO, states: ['PA'], category: 'medicare_supplement',
+            product: AM2 + plans + ' - ' + KIND[k], rate: rate, note: AM2_NOTE
+          };
+          if (b === 0) { rule.maxAge = 64; } else { rule.minAge = 65; }
+          add([rule]);
+        });
+      });
+    });
+
+    // --- California, United World R62 ---------------------------------------
+    // [under 65, ages 65-80, ages 81+].
+    [
+      [STD,  [[0, 0, 0], [0.195, 0.14625, 0.025], [0.0975, 0.073125, 0.025]]],
+      [HIGH, [[0, 0, 0], [0.235, 0.17625, 0.025], [0.1175, 0.088125, 0.025]]]
+    ].forEach(function (row) {
+      var plans = row[0];
+      row[1].forEach(function (band, b) {
+        band.forEach(function (rate, k) {
+          var rule = {
+            carrier: MOO, states: ['CA'], category: 'medicare_supplement',
+            product: R62 + plans + ' - ' + KIND[k], rate: rate, note: R62_NOTE
+          };
+          if (b === 0) { rule.maxAge = 64; }
+          if (b === 1) { rule.minAge = 65; rule.maxAge = 80; }
+          if (b === 2) { rule.minAge = 81; }
+          add([rule]);
+        });
+      });
+    });
+
+    // --- New Jersey, United World R62 ---------------------------------------
+    [
+      [STD,  [[0.025, 0.0225, 0.025], [0.23, 0.207, 0.025], [0.115, 0.1035, 0.025]]],
+      [HIGH, [[0, 0, 0], [0.27, 0.243, 0.025], [0.135, 0.1215, 0.025]]]
+    ].forEach(function (row) {
+      var plans = row[0];
+      row[1].forEach(function (band, b) {
+        band.forEach(function (rate, k) {
+          var rule = {
+            carrier: MOO, states: ['NJ'], category: 'medicare_supplement',
+            product: R62 + plans + ' - ' + KIND[k], rate: rate,
+            note: R62_NOTE + (b === 0 && plans === STD ? NJ_U65 : '')
+          };
+          if (b === 0) { rule.maxAge = 64; }
+          if (b === 1) { rule.minAge = 65; rule.maxAge = 80; }
+          if (b === 2) { rule.minAge = 81; }
+          add([rule]);
+        });
+      });
+    });
+
+    // --- Florida, United World R62 (area-rated, 4 age bands) ----------------
+    // Both plan groups pay identically in Florida, and guaranteed issue is
+    // folded into the New Business row, so it takes the same rate.
+    // area -> [under 65, 65-74, 75-80, 81+], each [New Business, Affiliate].
+    var FLORIDA = {
+      1: [[0.038, 0.0285], [0.19, 0.1425], [0.1425, 0.106875], [0.1235, 0.092625]],
+      2: [[0.0323, 0.024225], [0.1615, 0.121125], [0.121125, 0.090844], [0.104975, 0.078731]],
+      3: [[0.0285, 0.021375], [0.1425, 0.106875], [0.106875, 0.080156], [0.092625, 0.069469]]
+    };
+    var FL_BANDS = [
+      { maxAge: 64 }, { minAge: 65, maxAge: 74 },
+      { minAge: 75, maxAge: 80 }, { minAge: 81 }
+    ];
+
+    Object.keys(FLORIDA).forEach(function (area) {
+      FLORIDA[area].forEach(function (pair, b) {
+        // New Business and Guaranteed Issue share the first figure in Florida.
+        [[NEW, pair[0]], [AFF, pair[1]], [GI, pair[0]]].forEach(function (entry) {
+          [STD, HIGH].forEach(function (plans) {
+            var rule = {
+              carrier: MOO, states: ['FL'], category: 'medicare_supplement',
+              product: R62 + plans + ' - ' + entry[0],
+              rate: entry[1], area: Number(area), note: FL_NOTE
+            };
+            Object.keys(FL_BANDS[b]).forEach(function (key) { rule[key] = FL_BANDS[b][key]; });
+            add([rule]);
+          });
+        });
+      });
+    });
+
+    // --- Hospital Indemnity Plan V09 (national, with state exceptions) ------
+    var HIP_NOTE = 'Mutual of Omaha Insurance Company Hospital Indemnity Plan, schedule MT0134_0926 effective 09/01/2026. Commission is calculated on the initial premium including any active rider premium at issue.';
+    [
+      [['AZ', 'ID', 'IL', 'LA', 'NC', 'NV', 'PA', 'TX'], 0.70, ' National rate.'],
+      [['CA'], 0.06, ' California is the lowest state on this schedule by a wide margin.'],
+      [['FL', 'OH', 'VA'], 0.65, ''],
+      [['NJ'], 0.30, '']
+    ].forEach(function (row) {
+      add([{
+        carrier: MOO, states: row[0], category: 'ancillary',
+        product: 'Hospital Indemnity Plan', rate: row[1], note: HIP_NOTE + row[2]
+      }]);
     });
   }());
 

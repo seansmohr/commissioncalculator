@@ -82,25 +82,33 @@
   }
 
   /**
-   * Does this carrier + state need the applicant's ZIP code?
+   * Does this carrier + state + product need the applicant's ZIP code?
    *
-   * True only where the carrier's rules for that state are split by rating area
-   * - UnitedHealthcare's AARP Medicare Supplement in FL, LA, NV and PA. Every
-   * other combination ignores ZIP entirely.
+   * True only where the matching rules are split by rating area. The product
+   * matters: Mutual of Omaha area-rates its United World Medicare Supplement in
+   * Florida but not its Hospital Indemnity Plan in the same state, so asking by
+   * carrier and state alone would demand a ZIP that cannot change the answer.
+   * With no product given the question is "could anything here need a ZIP",
+   * which is what the form asks before a product is picked.
    */
-  function needsZip(carrier, state) {
+  function needsZip(carrier, state, product) {
     if (!carrier || !state) { return false; }
     return DATA.rules.some(function (r) {
       return r.carrier === carrier &&
         r.states.indexOf(state) !== -1 &&
+        (!product || r.product === product) &&
         r.area != null;
     });
   }
 
-  /** The rating area for a ZIP, or null when the state is not area-rated. */
-  function areaForZip(state, zip) {
+  /**
+   * The rating area for a ZIP, or null when this carrier does not area-rate
+   * this state. Two carriers divide Florida differently, so the carrier is part
+   * of the lookup.
+   */
+  function areaForZip(carrier, state, zip) {
     if (!DATA.zipAreas) { return null; }
-    return DATA.zipAreas.areaForZip(state, zip);
+    return DATA.zipAreas.areaForZip(carrier, state, zip);
   }
 
   /**
@@ -306,12 +314,12 @@
     // Area-rated carriers need the applicant's ZIP before anything can be
     // looked up. Say which input is missing rather than reporting "not found".
     var area = null;
-    if (needsZip(carrier, state)) {
+    if (needsZip(carrier, state, product)) {
       var zip = input.zip == null ? '' : String(input.zip).trim();
       if (!/^[0-9]{5}$/.test(zip)) {
         return { found: false, message: 'Enter the applicant\u2019s 5-digit ZIP code.' };
       }
-      area = areaForZip(state, zip);
+      area = areaForZip(carrier, state, zip);
       if (area == null) {
         return {
           found: false,

@@ -11,7 +11,10 @@ published rates are used anywhere.
 | Blue Shield of California | **No document on file** — rate supplied directly by the agency | not stated |
 | Anthem Blue Cross | `brk-2026CAMedSup CommSch.pdf` — **both pages** (California Medicare Supplement, effective 03/01/2026) | Broker (the schedule states one level) |
 | Aetna Senior Supplemental | `aetna senior supplemental commission schedule.pdf` (rev. 07/23/2026, BRKPRDXX2_12) — **all 9 pages** | General Agent, Level 12 |
-| Mutual of Omaha | `Mutual of Omaha Commission Schedule.pdf` (MT0044_0526, eff. 05/01/2026) — **all 16 pages** | General Agent (BMO151) |
+| Mutual of Omaha — Long Term Care | `Mutual of Omaha Commission Schedule.pdf` (MT0044_0526, eff. 05/01/2026) — **all 16 pages** | General Agent (BMO151) |
+| Mutual of Omaha — Med Supp AM2 | `Commission Schedule 08 28 2026 (1).pdf` (UN0036_0826) — **all 9 pages** | United of Omaha Life Insurance Company |
+| Mutual of Omaha — Med Supp R62 | `Commission Schedule 08 28 2026.pdf` (W24642_0826) — **all 16 pages** | United World Medicare Supplement |
+| Mutual of Omaha — Hospital Indemnity | `Commission Schedule 09 01 2026.pdf` (MT0134_0926) — **all 3 pages** | Mutual of Omaha Insurance Company |
 | Humana | `Humana Individual Products PPP.pdf` (GHHN7GKEN 01/2027 B) — **Medicare Supplement section, pages 30-44** | Standard Core & Value: no level; Achieve: **Level 4 assumed** |
 | Healthspring — Medicare Supplement | `mclic-amga-sa-hs.pdf` — **both pages** (Medco Containment Life Insurance Company, eff. 09/22/2025) | AMGA-70 |
 | Healthspring — everything else | Loyal American Life commission schedule (eff. 04/07/2025) — **all 5 pages** | GA-60 |
@@ -152,15 +155,19 @@ than estimating.
    further tables. The Contract Summary lists seven other schedules on our
    contract whose rate documents are simply **not in this file**:
 
-   | Product | Schedule code |
-   |---|---|
-   | Medicare Supplement (Mutual Health) | Q64.021 |
-   | Medicare Supplement (United Health) | AM2.001 |
-   | Medicare Supplement (United World) | R62.005 |
-   | Accidental Death | JF9.001 |
-   | Dental | K18.001 |
-   | Dental Savings | K73.001 |
-   | Hospital Indemnity | V09.001 |
+   | Product | Schedule code | Status |
+   |---|---|---|
+   | Medicare Supplement (United Health) | AM2.001 | **loaded** — UN0036_0826 |
+   | Medicare Supplement (United World) | R62.005 | **loaded** — W24642_0826 |
+   | Hospital Indemnity | V09.001 | **loaded** — MT0134_0926 |
+   | Medicare Supplement (Mutual Health) | Q64.021 | still missing |
+   | Accidental Death | JF9.001 | still missing |
+   | Dental | K18.001 | still missing |
+   | Dental Savings | K73.001 | still missing |
+
+   Four to go. The Accidental Death schedule still needs its own advance entry
+   when it arrives: the Contract Summary puts it at 9 months against 12 for the
+   other health products.
 
    Each is a separate document on Sales Professional Access (Profile →
    Communications → commission schedules). Note the Accidental Death product
@@ -816,6 +823,95 @@ supersedes the spreadsheet, which recorded "No advance" — Manhattan Life was
 the carrier that entry was read from, and it was wrong. The schedule itself
 states no advance term, so the agency's word is the source. Every Manhattan Life
 result now shows a six-month advance with the remaining six months as earned.
+
+### Mutual of Omaha — three more schedules, and Florida twice over
+
+Three of the seven schedules named in the Contract Summary are now on file:
+
+| Schedule | Product | Our states |
+|---|---|---|
+| UN0036_0826 | United of Omaha Medicare Supplement **AM2** | **PA** only |
+| W24642_0826 | United World Medicare Supplement **R62** | **CA, FL, NJ** |
+| MT0134_0926 | Mutual of Omaha **Hospital Indemnity Plan V09** | all 13 |
+
+**Neither Medicare Supplement schedule has an "all other states" table.** Each
+is written state by state — AM2 covers Delaware, Iowa, Maine, Pennsylvania and
+Rhode Island; R62 covers CA, FL, KS, KY, MS, MO, NH, NJ, OR, RI and WA — so a
+state with no table is a state the product is not sold in, not a gap in the
+transcription.
+
+**Replacement type had to become a product.** Every table splits three ways and
+the rows are far apart:
+
+| California, ages 65-80, standard plans | Year 1 |
+|---|---|
+| New business, internal or external replacement | **19.5%** |
+| Affiliate company replacement | **14.625%** |
+| Guaranteed issue | **2.5%** |
+
+An affiliate-company replacement earns three quarters of new business, and
+guaranteed issue collapses to a flat 2.5% almost everywhere. Nothing else in the
+calculator can identify which applies, so each is its own product.
+
+Each schedule also splits **plans HDF, HDG and N** from the rest; they pay
+several points more (PA 25.5% against 21.5%, NJ 27% against 23%).
+
+**First-year rates loaded:**
+
+| | Under 65 | 65-80 | 81+ |
+|---|---|---|---|
+| PA, AM2, other plans | 2.5% | **21.5%** (65+) | — |
+| PA, AM2, HDF/HDG/N | 2.5% | **25.5%** (65+) | — |
+| CA, R62, other plans | 0% | **19.5%** | 9.75% |
+| CA, R62, HDF/HDG/N | 0% | **23.5%** | 11.75% |
+| NJ, R62, other plans | 2.5% | **23%** | 11.5% |
+| NJ, R62, HDF/HDG/N | 0% | **27%** | 13.5% |
+
+New Jersey pays its under-65 commission on **Plans C and D only**; every other
+plan pays 0% under 65, which the results card says.
+
+#### Florida is area-rated, and the two carriers disagree about Florida
+
+The United World schedule prices Florida by the applicant's ZIP, in three areas,
+listed as **three-digit ZIP prefixes** rather than full ZIP codes. It also uses
+**four** age bands rather than three — under 65, 65-74, 75-80, 81+:
+
+| Florida, new business, year 1 | Under 65 | 65-74 | 75-80 | 81+ |
+|---|---|---|---|---|
+| Area 1 (320-329, 338-342, 344, 347) | 3.8% | **19.0%** | 14.25% | 12.35% |
+| Area 2 (322, 334-337, 346, 349) | 3.23% | **16.15%** | 12.1125% | 10.4975% |
+| Area 3 (330-333) | 2.85% | **14.25%** | 10.6875% | 9.2625% |
+
+Florida folds guaranteed issue into the new-business row, so GI pays the same
+there as new business rather than 2.5%.
+
+This forced two changes to how area rating works:
+
+1. **The ZIP chart is now keyed by carrier**, in `data/zip-areas.js` (renamed
+   from `uhc-areas.js`). Both carriers area-rate Florida and they carve it up
+   completely differently — Miami 33101 is **UnitedHealthcare Area 1** but
+   **Mutual of Omaha Area 3**. The file also records how each carrier matches:
+   full five-digit ranges for UnitedHealthcare, three-digit prefixes for Mutual
+   of Omaha.
+2. **Asking for a ZIP is now per product, not per carrier and state.** Mutual of
+   Omaha area-rates its Medicare Supplement in Florida but not its Hospital
+   Indemnity Plan, and the old carrier-and-state test would have demanded a ZIP
+   for a Hospital Indemnity quote where it cannot change the answer.
+
+#### Hospital Indemnity Plan V09
+
+National, no age bands, four rates — and California is an outlier by a wide
+margin:
+
+| States | Year 1 |
+|---|---|
+| AZ, ID, IL, LA, NC, NV, PA, TX (national rate) | **70%** |
+| FL, OH, VA | **65%** |
+| NJ | **30%** |
+| CA | **6%** |
+
+Advance stays at the carrier's 12 months from the spreadsheet; none of the three
+schedules states an advance term of its own.
 
 ### Mutual of Omaha — Pennsylvania resolved
 

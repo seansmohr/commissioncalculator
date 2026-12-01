@@ -146,7 +146,9 @@
       return;
     }
 
-    var wantsZip = engine.needsZip(carrierEl.value, stateEl.value);
+    // Pass the product when one is chosen: a carrier can area-rate one of its
+    // products in a state and not another.
+    var wantsZip = engine.needsZip(carrierEl.value, stateEl.value, productEl.value || null);
     zipFieldEl.hidden = !wantsZip;
     zipEl.disabled = !wantsZip;
     zipEl.required = wantsZip;

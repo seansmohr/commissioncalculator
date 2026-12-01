@@ -82,11 +82,14 @@ at all and the premium field disappears when one of their products is selected:
 Total First-Year Commission = the schedule's year-1 amount
 ```
 
-Four states are **area-rated by ZIP** on that schedule — Florida, Louisiana,
-Nevada and Pennsylvania — so the calculator asks for the applicant's ZIP in
-those states and looks up the rating area from the carrier's own area chart.
-Florida Plans B/C/F/G pay $582 in Area 1 and $431 in Area 3, so the ZIP is not a
-detail. A ZIP outside the chart says so rather than reporting no data.
+Some products are **area-rated by ZIP**, and the calculator asks for the
+applicant's ZIP only where it can change the answer. UnitedHealthcare charts
+Florida, Louisiana, Nevada and Pennsylvania by full ZIP code; Mutual of Omaha
+charts Florida by three-digit prefix on its United World Medicare Supplement but
+not on its Hospital Indemnity Plan. The two carriers divide Florida
+differently — Miami 33101 is UnitedHealthcare Area 1 and Mutual of Omaha Area 3
+— so the charts in `data/zip-areas.js` are keyed by carrier. A ZIP outside a
+chart says so rather than reporting no data.
 
 ### MAPD
 
@@ -146,7 +149,7 @@ saying so — that's a real contracted rate, not a missing lookup.
 | `app.js` | Dropdown wiring and the results card |
 | `engine.js` | Lookup and math — no DOM, shared with the tests |
 | `data/commission-data.js` | The normalized commission rule table |
-| `data/uhc-areas.js` | UnitedHealthcare ZIP-to-rating-area charts |
+| `data/zip-areas.js` | ZIP-to-rating-area charts, keyed by carrier |
 | `data/SOURCES.md` | Which schedule each rate came from, plus known gaps |
 | `server.js` | Zero-dependency static server for deployment |
 | `test/engine.test.js` | Lookup and calculation tests |
@@ -170,7 +173,7 @@ Loaded: Aetna Senior Supplemental, Aflac, American Benefit Life,
 Anthem Blue Cross (California only), Bankers Fidelity, Blue Shield of California
 (California only), Everest, GTL, Healthspring,
 Heartland, Humana, Liberty Bankers, Manhattan Life, Medico, NCD, UNL,
-Mutual of Omaha (Long Term Care only), Physicians Mutual, United American,
+Mutual of Omaha, Physicians Mutual, United American,
 UnitedHealthcare (AARP Medicare Supplement).
 
 Read from the full source and complete: **Aetna Senior Supplemental**,
